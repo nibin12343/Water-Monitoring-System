@@ -17,8 +17,8 @@
 #include <Preferences.h>
 
 // ─── WiFi ───────────────────────────────────────────────────
-const char *ssid     = "GNXS-2.4G-BE7E20";
-const char *password = "abcd1234";
+const char *ssid     = "YOUR_WIFI_NAME";
+const char *password = "YOUR_PASSWORD";
 
 // ─── Auth ───────────────────────────────────────────────────
 const char *AUTH_USER     = "user";
