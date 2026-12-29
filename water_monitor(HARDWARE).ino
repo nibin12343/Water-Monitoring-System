@@ -21,9 +21,9 @@ const char *ssid     = "YOUR_WIFI_NAME";
 const char *password = "YOUR_PASSWORD";
 
 // ─── Auth ───────────────────────────────────────────────────
-const char *AUTH_USER     = "user";
-const char *AUTH_PASS     = "password";
-const char *SESSION_TOKEN = "ww_auth_ok_esp32";
+const char *AUTH_USER     = "YOUR_USERNAME";
+const char *AUTH_PASS     = "YOUR_DASHBOARD_PASSWORD";
+const char *SESSION_TOKEN = "YOUR_RANDOM_TOKEN";
 
 // ─── Pins ───────────────────────────────────────────────────
 #define TRIG_PIN 5
@@ -835,7 +835,7 @@ void setup() {
   server.on("/logout",    HTTP_GET,  handleLogout);
 
   server.begin();
-  Serial.println("Server started — login: user / password");
+  Serial.println("Server started");
 }
 
 // ════════════════════════════════════════════════════════════
