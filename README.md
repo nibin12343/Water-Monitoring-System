@@ -9,6 +9,14 @@ An advanced ESP32-based IoT system designed to monitor water storage health and 
 
 ---
 
+## 📸 Preview
+
+| Hardware Prototype & Live Setup | Embedded ESP32 Dashboard (Sample Readings) |
+| :---: | :---: |
+| ![AquaGuardian Prototype Setup](docs/aquaguardian_prototype.jpg) | ![AquaGuardian ESP32 Dashboard](docs/aquaguardian_dashboard.png) |
+
+---
+
 ## 🚀 Key Features
 
 * **🌊 Dynamic Monitoring:** Real-time water level tracking using waterproof ultrasonic technology.
