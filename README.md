@@ -1,109 +1,89 @@
+# AquaGuardian — Smart Water Tank Monitoring & Control System
 
+An ESP32-based IoT system for real-time overhead tank water-level tracking, water-quality analytics, and automated pump control. It integrates ultrasonic, pH, TDS, and turbidity sensors with a cookie-authenticated web dashboard served directly from the ESP32 over local Wi-Fi.
 
----
-
-# 💧 Smart Water Tank Monitoring & Control System
-### **IoT Solution for Real-Time Water Quality & Level Management**
-
-An advanced ESP32-based IoT system designed to monitor water storage health and automate filling operations. This project integrates multiple chemical and physical sensors with a secure, responsive web dashboard for complete remote oversight.
-
----
-
-## 📸 Preview
+## Preview
 
 | Hardware Prototype & Live Setup | Embedded ESP32 Dashboard (Sample Readings) |
 | :---: | :---: |
 | ![AquaGuardian Prototype Setup](docs/aquaguardian_prototype.jpg) | ![AquaGuardian ESP32 Dashboard](docs/aquaguardian_dashboard.png) |
 
----
+## Key Features
 
-## 🚀 Key Features
+- **Water-Level Monitoring:** Real-time level tracking using an AJ-SR04M waterproof ultrasonic sensor with 30-sample median filtering.
+- **Water-Quality Analytics:** Integrated sensing for **pH** (`0–14`), **Total Dissolved Solids (TDS)** in ppm, and **Turbidity** using polynomial voltage-to-value calibration.
+- **Embedded Web Dashboard:** Live gauges, historical trend charts, pump controls, and a computed water purity score served directly from `FRONT_END.h`.
+- **Session Authentication:** Cookie-based login protection for dashboard access and pump control endpoints.
+- **Dual-Mode Pump Control:** Automatic hysteresis switching or manual browser override, persisted via ESP32 NVS (`Preferences.h`).
 
-* **🌊 Dynamic Monitoring:** Real-time water level tracking using waterproof ultrasonic technology.
-* **🧪 Quality Analytics:** Integrated sensing for **pH**, **Total Dissolved Solids (TDS)**, and **Turbidity**.
-* **📊 Interactive UI:** Animated tank visualization, historical trend charts, and a calculated **Purity Score**.
-* **🔐 Enterprise Security:** Session-based authentication (cookies) for dashboard access.
-* **⚙️ Intelligent Automation:** Dual-mode pump control (Auto/Manual) with configurable thresholds.
-* **🔔 Instant Alerts:** System notifications for critical levels or poor water quality.
-
----
-
-## 🧰 Hardware Architecture
+## Hardware Architecture
 
 | Component | Description |
 | :--- | :--- |
-| **ESP32** | Dual-core microcontroller with integrated Wi-Fi. |
-| **AJ-SR04M** | Waterproof Ultrasonic Sensor for harsh tank environments. |
-| **Analog pH Probe** | Measures acidity/alkalinity ($0 - 14$ range). |
-| **TDS Module** | Measures dissolved solids in ppm for purity tracking. |
-| **Turbidity Sensor** | Detects suspended particles via light refraction. |
-| **Relay Module** | High-voltage interface for pump switching (Active LOW). |
+| **ESP32** | Dual-core microcontroller with integrated Wi-Fi |
+| **AJ-SR04M** | Waterproof ultrasonic sensor for tank water-level measurement |
+| **Analog pH Probe** | Acidity/alkalinity sensor (`0–14` range) |
+| **TDS Module** | Dissolved solids sensor (ppm) for purity tracking |
+| **Turbidity Sensor** | Suspended-particle sensor via optical refraction |
+| **Relay Module** | Pump switching interface (Active LOW) |
 
-### **Pin Configuration**
-```
-cpp
+### Pin Configuration
+
+```cpp
 #define TRIG_PIN  5    // Ultrasonic Trigger
 #define ECHO_PIN  18   // Ultrasonic Echo
 #define PH_PIN    34   // Analog pH Input
 #define TDS_PIN   35   // Analog TDS Input
 #define TURB_PIN  32   // Analog Turbidity Input
-#define PUMP_PIN  23   // Relay Control
+#define PUMP_PIN  23   // Relay Control (Active LOW)
 ```
 
----
+## System Logic
 
-## ⚙️ System Intelligence
+### 1. Pump Control Logic
+State-machine hysteresis prevents short-cycling of the pump:
+- **Auto Mode:**
+  - **ON:** Triggered when water level falls below `20%`.
+  - **OFF:** Triggered when water level reaches the user-defined target threshold (default: `75%`).
+- **Manual Mode:** Overrides automated sensor switching via the dashboard or REST API.
 
-### **1. Pump Control Logic**
-The system operates on a state-machine logic to prevent short-cycling of the pump:
-* **Auto Mode:** * **ON:** Triggered when level falls below $20\%$.
-    * **OFF:** Triggered when level reaches the **User-Defined Threshold** (Default: $75\%$).
-* **Manual Mode:** Overrides sensor logic via API/Dashboard commands.
+### 2. Signal Processing
+- **Median Filtering:** 30-sample rolling window to suppress noise in turbulent water.
+- **Polynomial Estimation:** Voltage-to-value calibration curves for TDS and turbidity readings.
+- **Temperature Compensation:** Planned enhancement to stabilize pH and TDS drift.
 
-### **2. Signal Processing**
-To ensure high accuracy in turbulent water environments, the system implements:
-* **Median Filtering:** 30-sample window to eliminate ultrasonic noise.
-* **Polynomial Estimation:** For TDS and Turbidity voltage-to-value conversion.
-* **Temperature Compensation:** (Planned) To stabilize pH and TDS readings.
+### 3. Water Purity Scoring
+Aggregates live sensor readings into a composite score (`0–100`):
+- **Good / Excellent:** Optimal pH (`6.5–8.5`), low TDS, high clarity.
+- **Fair:** Minor deviations in one or more quality parameters.
+- **Poor:** Critical contamination or abnormal levels requiring attention.
 
-### **3. Water Purity Scoring**
-The system aggregates sensor data into a simplified health index:
-* **Excellent:** Optimal pH ($6.5-8.5$), Low TDS, High Clarity.
-* **Good / Fair:** Minor deviations in quality parameters.
-* **Poor:** Critical contamination detected; immediate attention required.
+## Embedded REST API
 
----
+The ESP32 hosts a local HTTP server exposing the following routes:
 
-## 🌐 Web API & Routes
-
-The ESP32 hosts a RESTful web server for seamless integration with the frontend:
-
-| Endpoint | Method | Function |
+| Endpoint | Method | Purpose |
 | :--- | :--- | :--- |
-| `/login` | `POST` | Authenticate user session. |
-| `/data` | `GET` | Fetch real-time sensor JSON. |
-| `/setlevel` | `GET` | Update target water level (e.g., `?v=85`). |
-| `/pump` | `POST` | Toggle mode (`auto`/`manual`) and state. |
-| `/logout` | `GET` | Terminate current session. |
+| `/` | `GET` | Login page |
+| `/login` | `POST` | Authenticate user and set session cookie |
+| `/dashboard` | `GET` | Main monitoring dashboard (cookie required) |
+| `/data` | `GET` | Real-time sensor readings JSON (cookie required) |
+| `/setlevel` | `GET` | Update target fill threshold (e.g., `/setlevel?v=85`) |
+| `/pump` | `POST` | Switch mode (`auto`/`manual`) and pump state |
+| `/logout` | `GET` | Clear session cookie and return to login |
 
----
+## Setup & Deployment
 
-## 🛠️ Installation & Deployment
+1. **Toolchain:** Install VS Code + PlatformIO or the Arduino IDE with ESP32 board support.
+2. **Libraries:** Ensure `WiFi.h`, `WebServer.h`, and `Preferences.h` (NVS storage) are available.
+3. **Configuration:** Set your Wi-Fi `ssid`/`password` and dashboard credentials in `water_monitor(HARDWARE).ino`.
+4. **Calibration:**
+   - Submerge the pH probe in a `pH 7.0` buffer solution to verify the voltage offset.
+   - Measure the empty and full tank distances (`EMPTY_DISTANCE_CM`, `FULL_DISTANCE_CM`) for the ultrasonic baseline.
+5. **Flash & Run:** Upload the sketch to the ESP32 and open the local IP address printed on the Serial Monitor.
 
-1.  **Environment:** Install **VS Code + PlatformIO** or Arduino IDE.
-2.  **Libraries:** Ensure `WiFi.h`, `WebServer.h`, and `Preferences.h` (for NVS storage) are installed.
-3.  **Credentials:** Update the `ssid` and `password` variables in the source code.
-4.  **Calibration:** * Submerge the pH probe in a $7.0$ buffer solution to calibrate the offset.
-    * Measure the empty tank height to set the ultrasonic baseline.
-5.  **Upload:** Flash the firmware and monitor the Serial IP to access the dashboard.
+## Future Roadmap
 
----
-
-## 🔮 Future Roadmap
-
-* **Cloud Sync:** MQTT integration for Home Assistant or AWS IoT.
-* **OTA Updates:** Remote firmware flashing over Wi-Fi.
-* **Mobile App:** Native Flutter-based application for push notifications.
-* **Solar Power:** Deep-sleep optimization for battery-operated remote tanks.
-
----
+- MQTT telemetry for Home Assistant or cloud dashboards
+- Over-the-Air (OTA) firmware updates over Wi-Fi
+- Deep-sleep power optimization for battery/solar deployments
